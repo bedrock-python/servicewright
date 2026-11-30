@@ -46,7 +46,7 @@ metrics = [
     "prometheus-client>=0.24.0,<1.0.0",
 ]
 sentry = [
-    "sentry-sdk>=2.0.0,<3.0.0",
+    "sentry-sdk>=2.0.0,<4.0.0",
 ]
 redis = [
     "redis>=4.2.0",
@@ -104,7 +104,7 @@ test = [
     "pytest-lazy-fixtures>=1.1.1",
     "freezegun>=1.5.5",
     "prometheus-client>=0.24.0,<1.0.0",
-    "sentry-sdk>=2.0.0,<3.0.0",
+    "sentry-sdk>=2.0.0,<4.0.0",
     "opentelemetry-sdk>=1.39.1",
     "opentelemetry-exporter-otlp>=1.39.1",
     "opentelemetry-instrumentation-fastapi>=0.60b1",
