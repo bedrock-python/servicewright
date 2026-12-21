@@ -113,8 +113,9 @@ class UvicornRunner:
             raise
         sock.set_inheritable(True)
         self._socket = sock
-        self._bound_port = sock.getsockname()[1]
-        return self._bound_port
+        port: int = sock.getsockname()[1]
+        self._bound_port = port
+        return port
 
     async def serve(self, app: Any, *, stop: asyncio.Event) -> None:
         """Serve ``app`` on the bound socket until ``stop`` is set.
