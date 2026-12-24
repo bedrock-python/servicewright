@@ -153,7 +153,8 @@ LitestarEntrypoint(configure_app=configure_app)
 Identical in shape to the FastAPI adapter: no container-managing lifespan, the socket opens in
 `bind()`, `serve()` returns while still accepting, `drain()` closes the listener and gives
 in-flight requests `min(host_grace, config.graceful_timeout)` — the FastAPI page's
-[drain semantics](fastapi.md#drain-semantics) apply unchanged.
+[drain semantics](fastapi.md#drain-semantics) apply unchanged. An `on_startup` hook or `lifespan` of
+your own that fails makes `serve()` raise, so the process does not exit `0`.
 
 ```python
 http.bound_port   # what the OS picked when port=0
