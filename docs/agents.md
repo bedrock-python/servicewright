@@ -402,6 +402,8 @@ Each `*Plugin` takes exactly the same arguments as its entrypoint and exposes `.
    (10.0) are configurable. The delay is spent once, before the first drain; once `stop` is
    set, every `serve()` still running is allowed `drain_grace_seconds + 5` to return (then it
    is cancelled), and so is each drain step; every post-drain step gets `cleanup_timeout_seconds`.
+   The observability flush runs in a thread, which cannot be cancelled: past the budget the hooks
+   go on, but the process exits only when the thread is done, so give a custom sink its own timeout.
    `terminationGracePeriodSeconds` must exceed the sum of all three. An overrun raises
    `DrainTimeoutError` / `CleanupTimeoutError` out of `run()` — but only when nothing else is
    already propagating.

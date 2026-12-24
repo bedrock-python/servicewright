@@ -263,7 +263,8 @@ cost lands before readiness, not on the first request that logs an error.
 
 Observability is configured **first**, before the container exists, so bootstrap failures are
 already observable. It is shut down **last**, off the event loop and under a budget, so flushing
-spans or joining the metrics server thread can never block the final steps.
+spans or joining the metrics server thread can never block the final steps. The process itself still
+waits for a flush that outlives the budget; see [Budgets](lifecycle.md#budgets).
 
 `shutdown()` returns the manager to its pre-configure state. A `Service` reuses one long-lived
 `AppSpec`, so a second run in the same process gets a live stack again rather than a silently dead

@@ -119,6 +119,12 @@ both and both can be busy for the whole window, budget `drain_grace_seconds` for
 the first `drain()`, and only when the service had reached Ready. It costs the full amount on every
 graceful stop, so keep it at the propagation lag and no longer.
 
+The observability flush is the one step the budget cannot cut short. It is synchronous SDK code, so
+it runs in a worker thread, and Python cannot cancel a thread. On an overrun the shutdown goes on to
+the `post_shutdown` hooks, but the process does not exit before the thread has finished. The limit on
+that wait is the exporter's own timeout: with an unreachable OTLP collector it is 10 seconds by
+default, set by `OTEL_EXPORTER_OTLP_TIMEOUT`. A sink you write yourself needs a timeout of its own.
+
 A timeout is logged and then surfaced from `run()` — but only if nothing else is already
 propagating. A shutdown that blew its budget must never mask the failure that caused the shutdown
 in the first place.

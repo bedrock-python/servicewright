@@ -276,6 +276,10 @@ A post-drain step blew `cleanup_timeout_seconds`. The `phase` field says which: 
 Sentry flushes and OTLP exports are the usual cause on a bad network day. Raising the budget to
 20–30 seconds for a batch job is reasonable; for an API, prefer keeping it short.
 
+If `phase` is `observability shutdown` and the process stays around after the message, it is waiting
+for the flush thread, which the budget cannot cancel. Shorten the exporter's own timeout
+(`OTEL_EXPORTER_OTLP_TIMEOUT`, in seconds, for OTLP).
+
 ### Shutdown always takes the full grace window, even with no traffic
 
 Something is sleeping instead of waiting on the stop event:
