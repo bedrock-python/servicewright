@@ -489,7 +489,8 @@ application scope, warmup and `pre_start` before `bind()` is called.
 
 - **`bind()`** builds the app and opens the listening socket.
 - **`serve()`** runs uvicorn with its signal capture neutralized, and returns — still accepting —
-  when the Host's stop event is set.
+  when the Host's stop event is set. A `lifespan` of your own passed through `fastapi_kwargs` starts
+  here, after readiness; if its startup fails, `serve()` raises, so the process does not exit `0`.
 - **`drain(grace)`** closes the listener and lets in-flight requests finish.
 - **`stop()`** is the hard stop.
 

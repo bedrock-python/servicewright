@@ -65,3 +65,17 @@ async def test__litestar_entrypoint__real_server__serves_requests_then_drains() 
     # After graceful shutdown, readiness is flipped off and the app was built.
     assert spec.health.ready is False
     assert ep.app is not None
+
+
+async def test__litestar_entrypoint__on_startup_hook_fails__run_raises() -> None:
+    # Arrange
+    async def connect() -> None:
+        raise ConnectionError("model store is down")
+
+    spec: AppSpec[Any, Any] = AppSpec(service_name="litestar-it-service", create_container=lambda _s: FakeContainer())
+    config = LitestarConfig(host="127.0.0.1", port=0, litestar_kwargs={"on_startup": [connect]})
+    service = Service(spec, entrypoints=[LitestarEntrypoint(config=config)])
+
+    # Act & Assert
+    with pytest.raises(RuntimeError, match="lifespan startup failed"):
+        await service.run(FakeSettings(), stop=asyncio.Event())

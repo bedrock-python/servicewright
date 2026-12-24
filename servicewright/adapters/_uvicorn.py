@@ -122,6 +122,10 @@ class UvicornRunner:
 
         Returns while the server is still accepting connections; a server that
         dies on its own ends the wait and its failure is re-raised.
+
+        Raises:
+            RuntimeError: If the application's lifespan startup failed, so the
+                server never began to serve.
         """
         if self._socket is None:
             raise RuntimeError("serve() called before bind()")
@@ -140,6 +144,10 @@ class UvicornRunner:
 
         if self._serve_task.done():
             await self._reraise_server_failure(self._serve_task)
+            if not self._server.started:
+                # uvicorn logs a failed lifespan startup and returns as if it had
+                # served; the Host would take that for a clean exit.
+                raise RuntimeError(f"{self._label} server did not start: the application's lifespan startup failed")
 
     async def drain(self, grace: float) -> None:
         """Close the listener and let in-flight requests finish within ``grace``.

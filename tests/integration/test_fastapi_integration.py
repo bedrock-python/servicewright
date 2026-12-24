@@ -9,12 +9,14 @@ queried over a real httpx client, then the service is gracefully shut down.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import socket
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import pytest
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI
 
 from servicewright import AppSpec, Service, propagation_metadata
 from servicewright.adapters.fastapi import FastApiEntrypoint, HttpConfig, HttpServerSettings
@@ -149,3 +151,19 @@ async def test__fastapi_entrypoint__context_headers_from_the_environment__forwar
 
     # Assert
     assert response.json() == {"x-request-id": "req-1"}
+
+
+async def test__fastapi_entrypoint__lifespan_startup_fails__run_raises() -> None:
+    # Arrange
+    @contextlib.asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        raise ConnectionError("model store is down")
+        yield
+
+    spec: AppSpec[Any, Any] = AppSpec(service_name="http-it-service", create_container=lambda _s: FakeContainer())
+    config = HttpConfig(host="127.0.0.1", port=0, fastapi_kwargs={"lifespan": lifespan})
+    service = Service(spec, entrypoints=[FastApiEntrypoint(config=config)])
+
+    # Act & Assert
+    with pytest.raises(RuntimeError, match="lifespan startup failed"):
+        await service.run(FakeSettings(), stop=asyncio.Event())
