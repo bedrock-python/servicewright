@@ -522,6 +522,29 @@ async def test__host_run__stop_exceeds_the_cleanup_budget__raises_cleanup_timeou
         await asyncio.gather(host.run(FakeSettings(), [slow], stop=stop), stop_when_ready())
 
 
+async def test__host_run__stop_raises_its_own_timeout_error__is_a_failed_step_not_an_overrun(
+    spec: AppSpec[Any, Any],
+    host: Host[Any, Any],
+    stop: asyncio.Event,
+    stop_when_ready: Callable[[], asyncio.Future[None]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    class _BrokerDoesNotAnswer(_Recording):
+        async def stop(self) -> None:
+            async with asyncio.timeout(0.01):
+                await asyncio.sleep(30)
+
+    # Act: does not raise, like any other exception from stop()
+    entrypoint = _BrokerDoesNotAnswer(kind="broker")
+    await asyncio.gather(host.run(FakeSettings(), [entrypoint], stop=stop), stop_when_ready())
+
+    # Assert
+    messages = [record.message for record in caplog.records]
+    assert "Shutdown step failed" in messages
+    assert "Shutdown step timed out" not in messages
+
+
 async def test__host_run__one_entrypoint_hangs_in_stop__the_others_are_still_stopped(
     spec: AppSpec[Any, Any],
     host: Host[Any, Any],

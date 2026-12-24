@@ -409,11 +409,18 @@ class Host[TSettings: "BaseServiceSettingsProtocol", TContainer: "DependencyCont
         which raises it once every other step has had its chance.
         """
         extra = {"service": self.spec.service_name, "phase": phase, "kind": kind, "budget": budget}
+        scope = asyncio.timeout(budget)
         try:
-            await asyncio.wait_for(step, timeout=budget)
+            async with scope:
+                await step
         except (asyncio.CancelledError, KeyboardInterrupt, SystemExit):
             raise
         except TimeoutError as exc:
+            if not scope.expired():
+                # The step's own timeout (a broker that did not answer, say), raised
+                # well inside the budget: a failure like any other.
+                logger.exception("Shutdown step failed", extra=extra)
+                return []
             timeout_error = error(f"{phase} did not finish within {budget}s")
             timeout_error.__cause__ = exc
             logger.warning("Shutdown step timed out", extra=extra, exc_info=timeout_error)
