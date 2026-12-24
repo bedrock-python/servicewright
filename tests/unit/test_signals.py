@@ -57,6 +57,8 @@ async def captured_handlers(monkeypatch: pytest.MonkeyPatch) -> dict[int, Any]:
             lambda sig, callback, *args: registered.setdefault(int(sig), callback),
         )
         monkeypatch.setattr(loop, "remove_signal_handler", lambda sig: True)
+        # The escalation handler must not outlive the test in this process.
+        monkeypatch.setattr(signal, "signal", lambda sig, handler: signal.SIG_DFL)
     return registered
 
 
@@ -148,6 +150,7 @@ async def test__install_signal_handlers__uninstall_called__restores_the_previous
         loop = asyncio.get_running_loop()
         monkeypatch.setattr(loop, "add_signal_handler", lambda sig, callback, *args: None)
         monkeypatch.setattr(loop, "remove_signal_handler", lambda sig: removed.append(int(sig)))
+        monkeypatch.setattr(signal, "signal", lambda sig, handler: signal.SIG_DFL)
 
     uninstall = install_signal_handlers(stop)
 
@@ -172,6 +175,7 @@ async def test__install_signal_handlers__uninstall_called_twice__is_a_no_op(
         loop = asyncio.get_running_loop()
         monkeypatch.setattr(loop, "add_signal_handler", lambda sig, callback, *args: None)
         monkeypatch.setattr(loop, "remove_signal_handler", lambda sig: removals.append(int(sig)))
+        monkeypatch.setattr(signal, "signal", lambda sig, handler: signal.SIG_DFL)
 
     uninstall = install_signal_handlers(stop)
     uninstall()
@@ -238,19 +242,63 @@ async def test__install_signal_handlers__fallback_signal_while_the_loop_is_idle_
     assert elapsed < 1.0
 
 
+@pytest.mark.skipif(IS_WINDOWS, reason="raises a real POSIX signal")
+async def test__install_signal_handlers__uninstall_after_a_real_signal__removes_the_escalation(
+    stop: asyncio.Event,
+    forced_exits: list[int],
+) -> None:
+    # Arrange
+    uninstall = install_signal_handlers(stop)
+    signal.raise_signal(signal.SIGTERM)
+    await asyncio.wait_for(stop.wait(), timeout=1.0)
+
+    # Act
+    uninstall()
+
+    # Assert
+    assert forced_exits == []
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
+
+
+@pytest.mark.skipif(IS_WINDOWS, reason="raises a real POSIX signal")
+@pytest.mark.parametrize("loop_handlers", [True, False], ids=["loop", "fallback"])
+async def test__install_signal_handlers__two_signals_before_the_loop_runs__forces_exit(
+    stop: asyncio.Event,
+    forced_exits: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+    loop_handlers: bool,
+) -> None:
+    # Arrange
+    if not loop_handlers:
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, "add_signal_handler", MagicMock(side_effect=NotImplementedError))
+    uninstall = install_signal_handlers(stop)
+
+    # Act: no await in between, so the loop has seen neither of them
+    signal.raise_signal(signal.SIGTERM)
+    signal.raise_signal(signal.SIGTERM)
+    exits_before_the_loop_ran = list(forced_exits)
+    uninstall()
+
+    # Assert
+    assert exits_before_the_loop_ran == [int(signal.SIGTERM)]
+
+
 async def test__install_signal_handlers__registration_always_fails__does_not_raise(
     stop: asyncio.Event,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Arrange
-    monkeypatch.setattr(signal, "signal", MagicMock(side_effect=ValueError("bad")))
-    if not IS_WINDOWS:
-        loop = asyncio.get_running_loop()
-        monkeypatch.setattr(loop, "add_signal_handler", MagicMock(side_effect=RuntimeError("no")))
+    # Arrange: patched only for the call, asyncio's own runner needs signal.signal too
+    with monkeypatch.context() as patch:
+        patch.setattr(signal, "signal", MagicMock(side_effect=ValueError("bad")))
+        if not IS_WINDOWS:
+            loop = asyncio.get_running_loop()
+            patch.setattr(loop, "add_signal_handler", MagicMock(side_effect=RuntimeError("no")))
 
-    # Act
-    uninstall: Callable[[], None] = install_signal_handlers(stop)
-    uninstall()
+        # Act
+        uninstall: Callable[[], None] = install_signal_handlers(stop)
+        uninstall()
 
     # Assert
     assert stop.is_set() is False

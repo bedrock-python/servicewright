@@ -8,6 +8,7 @@ import logging
 import os
 import signal
 import sys
+import threading
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -19,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 # Conventional base for signal-terminated exit codes (128 + signum).
 SIGNAL_EXIT_CODE_BASE = 128
+
+# How long the escalation waits for its own log line.
+_LAST_LOG_TIMEOUT_SECONDS = 0.5
 
 _HANDLED_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 
@@ -33,6 +37,26 @@ def _force_exit(signum: int) -> None:  # pragma: no cover - terminates the proce
     os._exit(SIGNAL_EXIT_CODE_BASE + signum)
 
 
+def _exit_now(signum: int) -> None:
+    """Log the escalation and terminate, whatever state the process is in.
+
+    The log call gets its own thread and a short limit: what the process is stuck
+    in may be the logging itself, a full stdout pipe for example, and a handler
+    that waits for it (or raises on the reentrant write) would never exit.
+    """
+    try:
+        log = threading.Thread(
+            target=logger.warning,
+            args=("Second shutdown signal received; exiting immediately",),
+            kwargs={"extra": {"signal": signum, "exit_code": SIGNAL_EXIT_CODE_BASE + signum}},
+            daemon=True,
+        )
+        log.start()
+        log.join(_LAST_LOG_TIMEOUT_SECONDS)
+    finally:
+        _force_exit(signum)
+
+
 def install_signal_handlers(stop_event: asyncio.Event) -> Callable[[], None]:
     """Install SIGINT/SIGTERM handlers and return a callable that removes them.
 
@@ -40,7 +64,8 @@ def install_signal_handlers(stop_event: asyncio.Event) -> Callable[[], None]:
     second signal escalates to an immediate ``128 + signum`` exit: cleanup can
     hang (a dead connection pool, a stuck ``stop()``), and an operator pressing
     Ctrl+C twice is asking for the process to die now rather than to re-set an
-    event that is already set.
+    event that is already set. The escalation does not need the event loop, so it
+    works while a synchronous call keeps the loop from running.
 
     Installing is best-effort: a failure to register is swallowed so the process
     still runs where signal handling is unavailable (e.g. a non-main thread). On
@@ -58,30 +83,35 @@ def install_signal_handlers(stop_event: asyncio.Event) -> Callable[[], None]:
         Ctrl+C for the rest of the process.
     """
     loop = asyncio.get_running_loop()
-    signalled = False
+    received = False  # set by the signal itself
+    signalled = False  # set on the loop
     removers: list[Callable[[], None]] = []
 
     def request_stop(signum: int) -> None:
         nonlocal signalled
         if signalled:
-            logger.warning(
-                "Second shutdown signal received; exiting immediately",
-                extra={"signal": signum, "exit_code": SIGNAL_EXIT_CODE_BASE + signum},
-            )
-            _force_exit(signum)
+            _exit_now(signum)
             return
         signalled = True
         logger.info("Shutdown signal received", extra={"signal": signum})
         stop_event.set()
 
-    def module_handler(signum: int, _frame: FrameType | None) -> None:
-        # A ``signal.signal`` handler runs outside the loop's callbacks: setting the
-        # event here would only queue its waiters, and an idle loop would not see them
-        # until its selector timed out. ``call_soon_threadsafe`` wakes the loop. The
-        # escalation path must not go through the loop: the reason for a second signal
-        # is usually that the loop is no longer making progress.
-        if signalled:
-            request_stop(signum)
+    def escalate(signum: int, _frame: FrameType | None) -> bool:
+        # Python runs a ``signal.signal`` handler in the main thread between two
+        # bytecodes, so it gets through when the loop does not: the reason for a
+        # second signal is usually that the loop is no longer making progress.
+        nonlocal received
+        if received:
+            _exit_now(signum)
+            return True
+        received = True
+        return False
+
+    def module_handler(signum: int, frame: FrameType | None) -> None:
+        # Runs outside the loop's callbacks: setting the event here would only queue
+        # its waiters, and an idle loop would not see them until its selector timed
+        # out. ``call_soon_threadsafe`` wakes the loop.
+        if escalate(signum, frame):
             return
         with contextlib.suppress(RuntimeError, ValueError):
             if not loop.is_closed():
@@ -95,6 +125,12 @@ def install_signal_handlers(stop_event: asyncio.Event) -> Callable[[], None]:
                 _register(sig, module_handler, removers)
             else:
                 removers.append(partial(_remove_loop_handler, loop, sig))
+                # The loop learns about a signal from its wakeup descriptor and
+                # leaves a no-op as the Python-level handler. Use that slot.
+                with contextlib.suppress(RuntimeError, ValueError, OSError):
+                    signal.signal(sig, escalate)
+                    # signal() switched off the restart of system calls the loop had asked for.
+                    signal.siginterrupt(sig, False)
     else:
         for sig in _HANDLED_SIGNALS:
             _register(sig, module_handler, removers)
