@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.1](https://github.com/bedrock-python/servicewright/compare/servicewright-v0.15.0...servicewright-v0.15.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* a failed lifespan startup stops the service with an error, not exit code 0 ([#140](https://github.com/bedrock-python/servicewright/issues/140)) ([e5fdfff](https://github.com/bedrock-python/servicewright/commit/e5fdfff5e79cefc86a73f5a1ae96cc71cb6c93cf))
+* do not report a step's own TimeoutError as a blown shutdown budget ([#144](https://github.com/bedrock-python/servicewright/issues/144)) ([706dd4e](https://github.com/bedrock-python/servicewright/commit/706dd4e0e4599de2969776a2370f6503600d0a81))
+* do not start queued scheduler runs during drain ([#142](https://github.com/bedrock-python/servicewright/issues/142)) ([438bd7e](https://github.com/bedrock-python/servicewright/commit/438bd7eb2aedc279b211fc1217beee0eb7fa7f7a))
+* exit on the second signal while the event loop is blocked ([#141](https://github.com/bedrock-python/servicewright/issues/141)) ([7231d77](https://github.com/bedrock-python/servicewright/commit/7231d77be0e815f5a3bfc4f40efc2da712f06152))
+* keep the drain grace when an entrypoint fails during shutdown ([#143](https://github.com/bedrock-python/servicewright/issues/143)) ([faab0b2](https://github.com/bedrock-python/servicewright/commit/faab0b253f30c293adf6635d94fd59069f587ad6))
+* type the bound port for mypy 2.5 ([#138](https://github.com/bedrock-python/servicewright/issues/138)) ([97433f6](https://github.com/bedrock-python/servicewright/commit/97433f6322e1a4dfbedcdb349c33e4c62d154e0a))
+
 ## [0.15.0](https://github.com/bedrock-python/servicewright/compare/servicewright-v0.14.1...servicewright-v0.15.0) (2026-11-13)
 
 
