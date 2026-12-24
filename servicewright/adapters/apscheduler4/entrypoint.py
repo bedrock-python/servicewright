@@ -30,8 +30,9 @@ running scheduler to act on. To guarantee that:
   reference stays non-``None`` across ``serve()``.
 - :meth:`serve` only starts the scheduler in the background and awaits ``stop``;
   it never closes or nulls the scheduler.
-- :meth:`drain` pauses every schedule so NO new jobs fire, then waits for the
-  in-flight job set to empty within ``grace`` (best-effort: it logs a warning on
+- :meth:`drain` pauses every schedule so NO new jobs fire, skips the runs that
+  were already queued behind ``max_running_jobs``, then waits for the in-flight
+  job set to empty within ``grace`` (best-effort: it logs a warning on
   timeout instead of raising). It must NOT signal ``AsyncScheduler.stop()`` — in
   APScheduler 4.0.0a6 ``stop()`` cancels the scheduler's cancel scope, which
   hard-cancels in-flight jobs with zero grace (and ``wait_until_stopped()``
@@ -111,6 +112,7 @@ class SchedulerEntrypoint(ScopedEntrypoint):
         # closing it (only in stop()) is what actually tears the scheduler down.
         self._stack: contextlib.AsyncExitStack | None = None
         self._stopped = False
+        self._draining = False
 
     @property
     def jobs(self) -> list[ScheduledJob]:
@@ -168,7 +170,9 @@ class SchedulerEntrypoint(ScopedEntrypoint):
         """Pause every schedule, then let in-flight jobs finish within ``grace``.
 
         No NEW jobs fire once the schedules are paused, but jobs already running
-        keep going until they finish or ``grace`` elapses. This intentionally
+        keep going until they finish or ``grace`` elapses. Pausing a schedule does
+        not take back the runs it has queued, so :meth:`_dispatch` skips those: the
+        next one would otherwise start inside the grace window. This intentionally
         does NOT call ``AsyncScheduler.stop()``: in APScheduler 4.0.0a6 ``stop()``
         cancels the scheduler's cancel scope and hard-cancels in-flight jobs with
         zero grace. Teardown happens later, in :meth:`stop`.
@@ -177,6 +181,7 @@ class SchedulerEntrypoint(ScopedEntrypoint):
         if scheduler is None or self._stopped or scheduler.state is not RunState.started:
             return
 
+        self._draining = True
         await self._pause_all_schedules(scheduler)
         if await self._wait_for_running_jobs(scheduler, grace):
             return
@@ -250,6 +255,10 @@ class SchedulerEntrypoint(ScopedEntrypoint):
         job = self._registry.get(job_id)
         if job is None:  # pragma: no cover - registry is authoritative for added schedules
             logger.error("Scheduled job id not found in registry", extra={"job_id": job_id})
+            return
+
+        if self._draining:
+            logger.info("Queued job run skipped: scheduler is draining", extra={"job_id": job_id})
             return
 
         run_id = str(uuid4())

@@ -112,3 +112,34 @@ async def test__scheduler_entrypoint_drain__real_scheduler__lets_the_in_flight_j
     assert finished.is_set()
     assert not cancelled.is_set()
     assert spec.health.ready is False
+
+
+async def test__scheduler_entrypoint_drain__runs_queued_behind_the_limit__do_not_start() -> None:
+    """Pausing a schedule leaves the runs it has already queued in the data store."""
+    container = FakeContainer()
+    spec: AppSpec[Any, Any] = AppSpec(service_name="scheduler-backlog-it", create_container=lambda _s: container)
+    stop = asyncio.Event()
+    started: list[bool] = []  # one entry per run: was stop set by then
+    finished = 0
+
+    async def slower_than_its_trigger(_scope: Any) -> None:
+        nonlocal finished
+        started.append(stop.is_set())
+        await asyncio.sleep(0.3)
+        finished += 1
+
+    job = ScheduledJob(id="backlog", func=slower_than_its_trigger, trigger=IntervalTrigger(seconds=0.05))
+    service = Service(spec, entrypoints=[SchedulerEntrypoint(jobs=[job])])
+
+    async def stop_with_a_backlog() -> None:
+        while len(started) < 2:
+            await asyncio.sleep(0.02)
+        stop.set()
+
+    await asyncio.wait_for(
+        asyncio.gather(service.run(FakeSettings(), stop=stop), stop_with_a_backlog()),
+        timeout=30.0,
+    )
+
+    assert started == [False, False]
+    assert finished == 2

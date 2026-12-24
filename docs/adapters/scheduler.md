@@ -203,7 +203,8 @@ flag, so that adapter tracks its own running jobs to make the grace window real.
 - **`bind()`** creates the scheduler and registers the schedules. It is not started yet, and
   duplicate ids fail here.
 - **`serve()`** starts the scheduler and waits for the stop event.
-- **`drain(grace)`** pauses schedules and waits for running jobs.
+- **`drain(grace)`** pauses schedules, skips runs still queued behind `max_instances`, and waits
+  for running jobs.
 - **`stop()`** tears the scheduler down.
 
 The scheduler deliberately outlives `serve()`, because `drain()` needs a live scheduler to act on.
