@@ -170,7 +170,8 @@ The first `SIGINT` or `SIGTERM` sets the stop event and starts the graceful sequ
 
 A **second** signal exits immediately with `128 + signum`. Cleanup can hang — a dead connection
 pool, a stuck `stop()` — and an operator pressing ++ctrl+c++ twice is asking for the process to
-die now, not to re-set an event that is already set.
+die now, not to re-set an event that is already set. It works even when a synchronous call blocks
+the event loop.
 
 Handlers are removed when the run loop ends, so an embedded service never leaves them pointing at
 a closed event loop.
