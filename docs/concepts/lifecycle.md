@@ -206,6 +206,7 @@ A crash must not look like a graceful stop:
 | --- | --- |
 | Clean stop | `run()` returns `None`, process exits `0` |
 | An **essential** entrypoint's `serve()` raised | the exception propagates out of `run()` after cleanup |
+| The same, but after stop was requested | also propagates; the other entrypoints keep their `drain_grace_seconds` |
 | An essential entrypoint's `serve()` returned early | the whole service stops gracefully |
 | A **non-essential** entrypoint failed | logged; the rest keep serving |
 | Startup failed | that exception propagates after cleanup |

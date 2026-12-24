@@ -373,6 +373,37 @@ async def test__host_run__essential_entrypoint_crashes__cancels_a_busy_sibling(
     assert cancelled is True
 
 
+async def test__host_run__crash_after_stop__leaves_the_sibling_its_drain_grace(
+    host: Host[Any, Any],
+    stop: asyncio.Event,
+    stop_when_ready: Callable[[], asyncio.Future[None]],
+) -> None:
+    # Arrange
+    unit_finished = False
+
+    class _CrashesOnTheWayOut(_Recording):
+        async def serve(self, *, stop: asyncio.Event) -> None:
+            await stop.wait()
+            raise ValueError("commit failed")
+
+    class _FinishesItsUnit(_Recording):
+        async def serve(self, *, stop: asyncio.Event) -> None:
+            nonlocal unit_finished
+            await stop.wait()
+            await asyncio.sleep(0.05)
+            unit_finished = True
+
+    crashing = _CrashesOnTheWayOut(kind="consumer")
+    working = _FinishesItsUnit(kind="batch")
+
+    # Act: the crash still reaches the caller
+    with pytest.raises(ValueError, match="commit failed"):
+        await asyncio.gather(host.run(FakeSettings(), [crashing, working], stop=stop), stop_when_ready())
+
+    # Assert
+    assert unit_finished is True
+
+
 async def test__host_run__non_essential_entrypoint_crashes__keeps_the_others_serving(
     spec: AppSpec[Any, Any],
     host: Host[Any, Any],

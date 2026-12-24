@@ -250,20 +250,27 @@ class Host[TSettings: "BaseServiceSettingsProtocol", TContainer: "DependencyCont
             await stop.wait()
             return []
 
+        failures: list[Exception] = []
+
         async def runner(entrypoint: Entrypoint) -> None:
             try:
                 await entrypoint.serve(stop=stop)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
                 logger.exception(
                     "Entrypoint serve failed",
                     extra={"service": self.spec.service_name, "kind": entrypoint.kind},
                 )
-                if entrypoint.essential:
-                    stop.set()
-                    raise
-                return
+                if not entrypoint.essential:
+                    return
+                if stop.is_set():
+                    # The shutdown is under way already. Raising here would make the
+                    # group cancel the siblings that are using their drain grace.
+                    failures.append(exc)
+                    return
+                stop.set()
+                raise
             if entrypoint.essential and not stop.is_set():
                 logger.info(
                     "Essential entrypoint exited; stopping service",
@@ -271,7 +278,6 @@ class Host[TSettings: "BaseServiceSettingsProtocol", TContainer: "DependencyCont
                 )
                 stop.set()
 
-        failure: BaseException | None = None
         timeouts: list[ServiceWrightError] = []
         try:
             async with asyncio.TaskGroup() as group:
@@ -282,13 +288,13 @@ class Host[TSettings: "BaseServiceSettingsProtocol", TContainer: "DependencyCont
                 "Serve loop aborted by entrypoint failure",
                 extra={"service": self.spec.service_name, "errors": len(eg.exceptions)},
             )
-            failure = _sole_cause(eg)
+            failures[:0] = eg.exceptions
 
         # Only essential failures reach here (runner() swallows the rest), and an
         # essential failure must reach the caller: a process that dies mid-serve
         # may not exit 0, or every exit-code-based supervisor reads it as success.
-        if failure is not None:
-            raise failure
+        if failures:
+            raise _sole_cause(ExceptionGroup("Entrypoints failed", failures))
         return timeouts
 
     async def _bound_serve_tail(
