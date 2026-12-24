@@ -1,6 +1,6 @@
 [project]
 name = "servicewright"
-version = "0.15.1"
+dynamic = ["version"]
 description = "Batteries-optional microservice runtime: lifecycle, observability, warmup and gRPC/FastAPI transport entities to build services fast"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -150,6 +150,9 @@ conflicts = [
         { extra = "all" },
     ],
 ]
+
+[tool.hatch.version]
+path = "servicewright/__version__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["servicewright"]

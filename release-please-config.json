@@ -18,7 +18,13 @@
       "release-type": "python",
       "package-name": "servicewright",
       "changelog-path": "CHANGELOG.md",
-      "bump-minor-pre-major": true
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "servicewright/__version__.py"
+        }
+      ]
     }
   }
 }
