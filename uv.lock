@@ -721,14 +721,14 @@ wheels = [
 
 [[package]]
 name = "grpc-server-kit"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/88/44d5dc8cfd75878162ddf0500194e46ad28d70d67da78a11527267d35806/grpc_server_kit-0.2.0.tar.gz", hash = "sha256:c723dfcc7b0b09635ffbfd0dd2e585f12899a251e17ed7b3131fc6d736038657", size = 61332, upload-time = "2026-09-14T23:20:44.94Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/2f/e551abfa8a19989e96c835c049ccadec59f9f1fc0dc5951f323901c6c6c7/grpc_server_kit-0.3.0.tar.gz", hash = "sha256:ec64617acbe435edf6d49ab485970186fdb8a62ee67e7a99c4f4d967c3011cb2", size = 64044, upload-time = "2026-12-29T20:35:58.14Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/fd/8092d68ce259da08fca34553295ce9d921ba51658876f8f2d01380d6cd48/grpc_server_kit-0.2.0-py3-none-any.whl", hash = "sha256:b6e862547670a5ca491ceb0441339b719d802621b262b97cda261112275eb9a7", size = 85988, upload-time = "2026-09-14T23:20:43.738Z" },
+    { url = "https://files.pythonhosted.org/packages/28/b5/5f092b03cc2e798a4bdd55540661150c226cd8d5b422faaea4bc1effe6ed/grpc_server_kit-0.3.0-py3-none-any.whl", hash = "sha256:ada58db27c91b2f458c80524051dd46d3d034f37f6804c5cbbe37fe1a1b91092", size = 88484, upload-time = "2026-12-29T20:35:57.051Z" },
 ]
 
 [package.optional-dependencies]
@@ -2506,8 +2506,8 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'all'", specifier = ">=0.115.0,<1.0.0" },
     { name = "fastapi", marker = "extra == 'fastapi'", specifier = ">=0.115.0,<1.0.0" },
     { name = "fastapi", marker = "extra == 'fastapi-tracing'", specifier = ">=0.115.0,<1.0.0" },
-    { name = "grpc-server-kit", extras = ["channelz", "health", "reflection"], marker = "extra == 'all'", specifier = ">=0.1.0,<0.3" },
-    { name = "grpc-server-kit", extras = ["channelz", "health", "reflection"], marker = "extra == 'grpc'", specifier = ">=0.1.0,<0.3" },
+    { name = "grpc-server-kit", extras = ["channelz", "health", "reflection"], marker = "extra == 'all'", specifier = ">=0.1.0,<0.4" },
+    { name = "grpc-server-kit", extras = ["channelz", "health", "reflection"], marker = "extra == 'grpc'", specifier = ">=0.1.0,<0.4" },
     { name = "litestar", marker = "extra == 'all'", specifier = ">=2.12.0" },
     { name = "litestar", marker = "extra == 'litestar'", specifier = ">=2.12.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'all'", specifier = ">=1.39.1" },
@@ -2548,7 +2548,7 @@ dev = [
     { name = "aiokafka", specifier = ">=0.10.0" },
     { name = "dishka", specifier = ">=1.4.0" },
     { name = "freezegun", specifier = ">=1.5.5" },
-    { name = "grpc-server-kit", extras = ["reflection", "channelz", "health"], specifier = ">=0.1.0,<0.3" },
+    { name = "grpc-server-kit", extras = ["reflection", "channelz", "health"], specifier = ">=0.1.0,<0.4" },
     { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
     { name = "import-linter", specifier = ">=2.3" },
     { name = "litestar", specifier = ">=2.12.0" },
@@ -2579,7 +2579,7 @@ test = [
     { name = "aiokafka", specifier = ">=0.10.0" },
     { name = "dishka", specifier = ">=1.4.0" },
     { name = "freezegun", specifier = ">=1.5.5" },
-    { name = "grpc-server-kit", extras = ["reflection", "channelz", "health"], specifier = ">=0.1.0,<0.3" },
+    { name = "grpc-server-kit", extras = ["reflection", "channelz", "health"], specifier = ">=0.1.0,<0.4" },
     { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
     { name = "litestar", specifier = ">=2.12.0" },
     { name = "opentelemetry-exporter-otlp", specifier = ">=1.39.1" },
