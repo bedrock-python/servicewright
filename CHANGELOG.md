@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.0](https://github.com/bedrock-python/servicewright/compare/servicewright-v0.15.1...servicewright-v0.16.0) (2026-12-29)
+
+
+### Features
+
+* support Python 3.15 ([#150](https://github.com/bedrock-python/servicewright/issues/150)) ([74218d6](https://github.com/bedrock-python/servicewright/commit/74218d607ec3574b95cea3ba792122b955b3e1b4))
+
+
+### Bug Fixes
+
+* allow grpc-server-kit 0.3 ([#153](https://github.com/bedrock-python/servicewright/issues/153)) ([bc626f5](https://github.com/bedrock-python/servicewright/commit/bc626f539cb18ec90f46aa8250e7ef327d1d3c45))
+* install the all and uvloop extras on Windows ([#151](https://github.com/bedrock-python/servicewright/issues/151)) ([3c46ffe](https://github.com/bedrock-python/servicewright/commit/3c46ffed509c18a1a25f07de4ff0709fbbb43e8a))
+
 ## [0.15.1](https://github.com/bedrock-python/servicewright/compare/servicewright-v0.15.0...servicewright-v0.15.1) (2026-12-24)
 
 
