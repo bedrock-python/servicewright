@@ -56,8 +56,18 @@ def test__event_loop_factory__auto_without_uvloop__falls_back_to_asyncio() -> No
         assert event_loop_factory("auto") is None
 
 
-def test__event_loop_factory__uvloop_without_uvloop__raises_with_the_install_hint() -> None:
-    with patch.dict("sys.modules", {"uvloop": None}), pytest.raises(ImportError, match=r"servicewright\[uvloop\]"):
+@pytest.mark.parametrize(
+    ("platform", "hint"),
+    [("linux", r"servicewright\[uvloop\]"), ("win32", "does not support Windows")],
+)
+def test__event_loop_factory__uvloop_without_uvloop__raises_with_a_hint_for_the_platform(
+    platform: str, hint: str
+) -> None:
+    with (
+        patch.dict("sys.modules", {"uvloop": None}),
+        patch("sys.platform", platform),
+        pytest.raises(ImportError, match=hint),
+    ):
         event_loop_factory("uvloop")
 
 

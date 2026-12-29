@@ -11,9 +11,7 @@ uv sync --group dev --extra all
 uv run pre-commit install --hook-type commit-msg
 ```
 
-On Windows, `uv sync --group dev --extra all` fails because the `all` extra and the `test`
-group pull in uvloop, which does not support Windows. Install with
-`uv sync --group dev --extra all --no-install-package uvloop` instead; the uvloop tests then skip.
+On Windows the uvloop tests skip, because uvloop does not support Windows and is not installed there.
 
 ## Running checks
 

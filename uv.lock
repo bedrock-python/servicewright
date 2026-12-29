@@ -2281,7 +2281,7 @@ all = [
     { name = "sqlalchemy", extra = ["asyncio"], marker = "extra == 'extra-13-servicewright-all' or extra != 'extra-13-servicewright-apscheduler3' or extra == 'extra-13-servicewright-apscheduler4'" },
     { name = "structlog" },
     { name = "uvicorn", extra = ["standard"], marker = "extra == 'extra-13-servicewright-all' or extra != 'extra-13-servicewright-apscheduler3' or extra == 'extra-13-servicewright-apscheduler4'" },
-    { name = "uvloop" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 apscheduler3 = [
     { name = "apscheduler", version = "3.11.4", source = { registry = "https://pypi.org/simple" } },
@@ -2339,7 +2339,7 @@ settings = [
     { name = "pydantic-settings" },
 ]
 uvloop = [
-    { name = "uvloop" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 
 [package.dev-dependencies]
@@ -2368,7 +2368,7 @@ dev = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "structlog" },
     { name = "uvicorn", extra = ["standard"] },
-    { name = "uvloop" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 docs = [
     { name = "mkdocstrings-python" },
@@ -2395,7 +2395,7 @@ test = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "structlog" },
     { name = "uvicorn", extra = ["standard"] },
-    { name = "uvloop" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 
 [package.metadata]
@@ -2445,8 +2445,8 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'fastapi'", specifier = ">=0.34.0,<1.0.0" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'fastapi-tracing'", specifier = ">=0.34.0,<1.0.0" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'litestar'", specifier = ">=0.34.0,<1.0.0" },
-    { name = "uvloop", marker = "extra == 'all'", specifier = ">=0.21.0" },
-    { name = "uvloop", marker = "extra == 'uvloop'", specifier = ">=0.21.0" },
+    { name = "uvloop", marker = "sys_platform != 'win32' and extra == 'all'", specifier = ">=0.21.0" },
+    { name = "uvloop", marker = "sys_platform != 'win32' and extra == 'uvloop'", specifier = ">=0.21.0" },
 ]
 provides-extras = ["all", "apscheduler3", "apscheduler4", "dishka", "fastapi", "fastapi-tracing", "grpc", "kafka", "litestar", "metrics", "observability", "postgres", "redis", "sentry", "settings", "uvloop"]
 
@@ -2476,7 +2476,7 @@ dev = [
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.0,<3.0.0" },
     { name = "structlog", specifier = ">=25.5.0,<27.0.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.0,<1.0.0" },
-    { name = "uvloop", specifier = ">=0.21.0" },
+    { name = "uvloop", marker = "sys_platform != 'win32'", specifier = ">=0.21.0" },
 ]
 docs = [
     { name = "mkdocstrings-python", specifier = ">=2.0.3" },
@@ -2503,7 +2503,7 @@ test = [
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.0,<3.0.0" },
     { name = "structlog", specifier = ">=25.5.0,<27.0.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.0,<1.0.0" },
-    { name = "uvloop", specifier = ">=0.21.0" },
+    { name = "uvloop", marker = "sys_platform != 'win32'", specifier = ">=0.21.0" },
 ]
 
 [[package]]

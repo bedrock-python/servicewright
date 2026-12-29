@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import sys
 from typing import TYPE_CHECKING, Literal
 
 from .aio.host import Host
@@ -120,6 +121,8 @@ def event_loop_factory(loop: EventLoopName = "auto") -> Callable[[], asyncio.Abs
         module = importlib.import_module(module_path)
     except ImportError as exc:
         if loop == "uvloop":
+            if sys.platform == "win32":
+                raise ImportError("uvloop does not support Windows; use loop='auto' or loop='asyncio'.") from exc
             raise ImportError("loop='uvloop' requires servicewright[uvloop]; install it.") from exc
         return None
     factory: Callable[[], asyncio.AbstractEventLoop] = getattr(module, attribute)
