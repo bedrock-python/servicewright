@@ -160,6 +160,8 @@ if __name__ == "__main__":
 extras already carry it through `uvicorn[standard]`, but nothing switches to it until `run_sync`
 does — uvicorn's own `loop=` option never applies here, because the entrypoints drive uvicorn
 inside the Host's loop. No event loop policy is installed (they are deprecated in Python 3.14).
+uvloop does not support Windows: there the extra installs nothing, `"auto"` runs on asyncio, and
+`"uvloop"` raises an `ImportError`.
 
 Embedding — a test, a custom runner — keeps `asyncio.run(service.run(settings))` or any loop of
 its own; `event_loop_factory("auto")` returns the factory `run_sync` would have used.
