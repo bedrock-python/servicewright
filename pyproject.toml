@@ -87,9 +87,10 @@ settings = [
 ]
 # The uvloop event loop, picked by ``run_sync(loop="auto" | "uvloop")``. The
 # [fastapi] and [litestar] extras already carry it through uvicorn[standard];
-# this is for services that run on neither.
+# this is for services that run on neither. uvloop does not support Windows: the
+# extra installs nothing there, and ``loop="auto"`` runs on asyncio.
 uvloop = [
-    "uvloop>=0.21.0",
+    "uvloop>=0.21.0; sys_platform != 'win32'",
 ]
 # Everything except [apscheduler3], which is the same distribution as
 # [apscheduler4] with an incompatible major and can never coexist with it.
@@ -118,7 +119,7 @@ test = [
     "dishka>=1.4.0",
     "litestar>=2.12.0",
     "uvicorn[standard]>=0.34.0,<1.0.0",
-    "uvloop>=0.21.0",
+    "uvloop>=0.21.0; sys_platform != 'win32'",
     "pydantic-settings>=2.3.0,<3.0.0",
 ]
 docs = [
