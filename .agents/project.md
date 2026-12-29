@@ -4,7 +4,7 @@
 
 - What this repository is: `servicewright`, a batteries-optional microservice runtime for async Python, published on PyPI. A service is described once as an `AppSpec`, and one `Host` runs it through any number of entrypoints: HTTP, gRPC, scheduler, daemon, one-shot.
 - Who uses it: authors of async Python services, such as HTTP and gRPC APIs, scheduled jobs, background workers and batch jobs, including several of them in one process.
-- Language, version and main frameworks: Python 3.12 and newer (CI tests 3.12, 3.13 and 3.14), with no runtime dependencies. The kernel is `servicewright/core/`. Every framework binding is an extra-gated adapter in `servicewright/adapters/`. The extras are `fastapi`, `litestar`, `grpc`, `apscheduler4`, `apscheduler3`, `dishka`, `settings`, `observability`, `fastapi-tracing`, `metrics`, `sentry`, `redis`, `postgres`, `kafka`, `uvloop`, and `all` (everything except `apscheduler3`).
+- Language, version and main frameworks: Python 3.12 and newer (CI tests 3.12, 3.13, 3.14 and 3.15), with no runtime dependencies. The kernel is `servicewright/core/`. Every framework binding is an extra-gated adapter in `servicewright/adapters/`. The extras are `fastapi`, `litestar`, `grpc`, `apscheduler4`, `apscheduler3`, `dishka`, `settings`, `observability`, `fastapi-tracing`, `metrics`, `sentry`, `redis`, `postgres`, `kafka`, `uvloop`, and `all` (everything except `apscheduler3`).
 - Where the documentation lives: https://bedrock-python.github.io/servicewright/, built with Zensical from `docs/` (`zensical.toml`). `docs/agents.md` is the one-page reference for coding assistants. `ARCHITECTURE.md` is the design source of truth.
 
 ## Commands
@@ -14,7 +14,7 @@
 | Install dependencies | `make install` (`uv sync --group dev --extra all`), as CONTRIBUTING.md says. Without the extras, `tests/unit/test_fastapi.py` fails at collection. On Windows, see Notes. |
 | Format | `make fmt`: `uv run --no-sync ruff format .`, then `uv run --no-sync ruff check --fix .` |
 | Lint and type-check | `make check`: `uv run --no-sync ruff check .`, `ruff format --check .`, `mypy` (checks `servicewright/`) and `lint-imports` (the import contracts, see Notes). The CI lint job runs the same four. |
-| Test | `make test-unit` (`uv run --no-sync pytest -m unit`). CI runs `uv run pytest -m unit --cov=servicewright --cov-report=xml --cov-fail-under=90` on Python 3.12, 3.13 and 3.14. It also runs `uv run pytest -m integration` (`make test-integration`) and the APScheduler 3.x job. `make test` runs both suites with the 90% coverage gate. |
+| Test | `make test-unit` (`uv run --no-sync pytest -m unit`). CI runs `uv run pytest -m unit --cov=servicewright --cov-report=xml --cov-fail-under=90` on Python 3.12, 3.13, 3.14 and 3.15. It also runs `uv run pytest -m integration` (`make test-integration`) and the APScheduler 3.x job. `make test` runs both suites with the 90% coverage gate. |
 | Run locally | A library: nothing to run. The examples: `python examples/<name>.py` in the project environment. Each of the four exits 0 on its own. The docs: `make docs-serve`. |
 | Stop the local run | The examples stop by themselves. For `make docs-serve`, press Ctrl+C in its terminal. |
 
